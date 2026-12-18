@@ -15,7 +15,8 @@ class _RamadanTabState extends State<RamadanTab> {
   bool _isLoading = false;
   String? _errorMessage;
   Position? _currentPosition;
-  int _selectedYear = DateTime.now().year;
+  // Hijri year of the Ramadan shown; null until the first load, which shows the current or next Ramadan
+  int? _hijriYear;
   bool _use24HourFormat = true;
 
   @override
@@ -86,7 +87,7 @@ class _RamadanTabState extends State<RamadanTab> {
 
     try {
       final data = await PrayerCalculator.getRamadanSchedule(
-        year: _selectedYear,
+        hijriYear: _hijriYear,
         latitude: _currentPosition!.latitude,
         longitude: _currentPosition!.longitude,
         method: 'ISNA',
@@ -94,6 +95,7 @@ class _RamadanTabState extends State<RamadanTab> {
 
       setState(() {
         _ramadanData = data;
+        _hijriYear = data['hijri_year'] as int?;
         _isLoading = false;
       });
     } catch (e) {
@@ -104,12 +106,22 @@ class _RamadanTabState extends State<RamadanTab> {
     }
   }
 
+  /// Step to the previous/next Ramadan. Navigating by Hijri year reaches both Ramadans of 2030
   Future<void> _changeYear(int delta) async {
+    final current = _ramadanData?['hijri_year'] as int?;
+    if (current == null) return;
     setState(() {
-      _selectedYear += delta;
+      _hijriYear = current + delta;
     });
     await _loadRamadanSchedule();
   }
+
+  String get _title {
+    final year = _ramadanData?['year'];
+    return year == null ? 'Ramadan' : 'Ramadan $year';
+  }
+
+  bool _canGo(String key) => !_isLoading && _ramadanData?[key] == true;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +130,7 @@ class _RamadanTabState extends State<RamadanTab> {
         title: Padding(
           padding: const EdgeInsets.only(top: 8.0),
           child: Text(
-            'Ramadan $_selectedYear', 
+            _title,
             style: const TextStyle(
               fontWeight: FontWeight.w600,
             ),
@@ -129,11 +141,11 @@ class _RamadanTabState extends State<RamadanTab> {
         actions: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
-            onPressed: () => _changeYear(-1),
+            onPressed: _canGo('has_previous') ? () => _changeYear(-1) : null,
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
-            onPressed: () => _changeYear(1),
+            onPressed: _canGo('has_next') ? () => _changeYear(1) : null,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -200,7 +212,7 @@ class _RamadanTabState extends State<RamadanTab> {
                       Icon(Icons.nightlight, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: 8),
                       Text(
-                        'Ramadan $_selectedYear',
+                        '$_title (${_ramadanData!['hijri_year']} AH)',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
