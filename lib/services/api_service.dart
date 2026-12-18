@@ -105,7 +105,7 @@ class ApiService {
   Future<Map<String, dynamic>> getRamadanSchedule({
     required double latitude,
     required double longitude,
-    required int year,
+    int? hijriYear,
     String method = 'ISNA',
   }) async {
     try {
@@ -118,7 +118,8 @@ class ApiService {
             body: jsonEncode({
               'latitude': latitude,
               'longitude': longitude,
-              'year': year,
+              // Without a Hijri year the backend returns the current or next Ramadan
+              if (hijriYear != null) 'hijri_year': hijriYear,
               'method': method,
               'timezone_offset': timezoneOffset,  // NEW: Send timezone
             }),

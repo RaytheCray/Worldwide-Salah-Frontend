@@ -218,19 +218,20 @@ class PrayerCalculator {
 
   /// Get Ramadan schedule from backend
   /// FIXED: Removed hardcoded NYC coordinates - now requires location parameters
+  /// Without [hijriYear] the backend returns the current or next Ramadan
   static Future<Map<String, dynamic>> getRamadanSchedule({
-    required int year,
+    int? hijriYear,
     required double latitude,   // CHANGED: Now required, no default
     required double longitude,  // CHANGED: Now required, no default
     String method = 'ISNA',
   }) async {
     try {
-      debugPrint('🌙 Fetching Ramadan schedule for $year...');
+      debugPrint('🌙 Fetching Ramadan schedule for ${hijriYear ?? 'the coming year'}...');
       
       final response = await _apiService.getRamadanSchedule(
         latitude: latitude,
         longitude: longitude,
-        year: year,
+        hijriYear: hijriYear,
         method: method,
       );
 
